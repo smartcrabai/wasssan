@@ -1,0 +1,30 @@
+[package]
+edition = "2024"
+name = "wasssan"
+repository = "https://github.com/smartcrabai/wasssan"
+version = "0.1.0"
+
+[dependencies]
+axum = { version = "0.8.9", default-features = false, features = [
+  "http1",
+  "tokio",
+] }
+tokio = { version = "1.55.0", features = ["rt", "macros", "net"] }
+wasmtime = { version = "52.0.1", default-features = false, features = [
+  "component-model",
+  "cranelift",
+  "runtime",
+  "std",
+] }
+
+[profile.release]
+codegen-units = 1
+lto = true
+strip = true
+
+[lints.clippy]
+allow_attributes = "deny"
+dbg_macro = "deny"
+expect_used = "deny"
+pedantic = { level = "warn", priority = -1 }
+unwrap_used = "deny"
