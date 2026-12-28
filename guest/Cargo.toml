@@ -1,0 +1,18 @@
+[package]
+edition = "2024"
+name = "wasssan-guest"
+publish = false
+version = "0.1.0"
+
+[lib]
+crate-type = ["cdylib"]
+
+[features]
+probes = []
+
+[profile.release]
+opt-level = "s"
+strip = true
+
+[dependencies]
+waki = "=0.5.1"
