@@ -33,13 +33,13 @@ jobs:
           sh scripts/linux-resources.sh
           cargo +1.100.1 test --locked
           sh scripts/linux-resources.sh
-          cargo +1.100.1 build --locked
+          cargo +1.100.1 build --locked --release
           sh scripts/linux-resources.sh
           cargo +1.100.1 build --locked --release --manifest-path guest/Cargo.toml --features probes --target wasm32-wasip2
       - name: Exercise the real worker lifecycle
         run: |
           sh scripts/linux-resources.sh
-          ruby tests/lifecycle.rb target/debug/wasssan guest/target/wasm32-wasip2/release/wasssan_guest.wasm
+          ruby tests/lifecycle.rb target/release/wasssan guest/target/wasm32-wasip2/release/wasssan_guest.wasm
       - name: Build and smoke test the container without publishing
         run: |
           sh scripts/linux-resources.sh

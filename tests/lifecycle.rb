@@ -92,10 +92,15 @@ run_host(COMPONENT) do |port, admin, pid|
       request(port, '/run', "echo-#{i}")
     end
   end
+  started = clock
   clients.each { gate << true }
-  verify(clients.map(&:value) == Array.new(6) { |i| [200, "echo-#{i}"] }, 'Concurrent responses differ')
+  responses = clients.map(&:value)
+  elapsed = (clock - started).round(3)
+  unless responses == Array.new(6) { |i| [200, "echo-#{i}"] }
+    raise "Concurrent responses differ after #{elapsed}s: statuses=#{responses.map(&:first)}, worker=#{worker(admin)} (live, stopping, starts, reaps)"
+  end
   verify(worker(admin) == [1, 0, 1, 0] && worker_pids(pid).size == 1, 'Cold start was not shared')
-  puts 'Concurrent cold start: six responses, one child'
+  puts "Concurrent cold start: six responses, one child (#{elapsed}s)"
 
   2.times { verify(request(port, '/run', 'count') == [200, '0'], 'Guest state leaked across requests') }
   verify(request(port, '/run', 'trap').first == 502, 'Guest trap was not isolated')

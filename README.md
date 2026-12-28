@@ -10,7 +10,7 @@ One HTTP host stays ready while its Wasmtime worker scales to zero. The first ac
 ```sh
 rustup target add wasm32-wasip2
 cargo build --locked --release --manifest-path guest/Cargo.toml --target wasm32-wasip2 -j 1
-WASSSAN_COMPONENT="$PWD/guest/target/wasm32-wasip2/release/wasssan_guest.wasm" cargo run --locked -j 1
+WASSSAN_COMPONENT="$PWD/guest/target/wasm32-wasip2/release/wasssan_guest.wasm" cargo run --locked --release -j 1
 curl -i http://127.0.0.1:8080/run
 ```
 
@@ -27,12 +27,12 @@ cargo fmt --all -- --check
 cargo fmt --manifest-path guest/Cargo.toml --all -- --check
 cargo clippy --locked -j 1 --all-targets -- -D warnings
 cargo test --locked -j 1
-cargo build --locked -j 1
+cargo build --locked --release -j 1
 cargo build --locked --release --manifest-path guest/Cargo.toml --features probes --target wasm32-wasip2 -j 1
-ruby tests/lifecycle.rb target/debug/wasssan guest/target/wasm32-wasip2/release/wasssan_guest.wasm
+ruby tests/lifecycle.rb target/release/wasssan guest/target/wasm32-wasip2/release/wasssan_guest.wasm
 ```
 
-The Ruby suite uses a real child and a synthetic component, including a loopback egress probe. It waits for the actual idle TTL. The image is built without these probe-only guest features.
+The Ruby suite uses the same release host profile as the image so the 2-second cold-start budget measures optimized Wasmtime compilation. It runs a real child, probes loopback egress with a synthetic component, and waits for the actual idle TTL. The image omits the probe-only guest features.
 
 ## Container and isolated cluster smoke test
 
