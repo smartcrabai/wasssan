@@ -3,3 +3,8 @@
 !Cargo.lock
 !src/
 !src/**
+!guest/
+!guest/Cargo.toml
+!guest/Cargo.lock
+!guest/src/
+!guest/src/**

@@ -1,0 +1,54 @@
+name: CI
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  lifecycle:
+    runs-on: ubuntu-latest
+    env:
+      CARGO_BUILD_JOBS: 1
+      CARGO_PROFILE_DEV_DEBUG: 0
+      CARGO_INCREMENTAL: 0
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Free unused preinstalled toolchains
+        run: |
+          sudo find /opt/hostedtoolcache -mindepth 1 -maxdepth 1 ! -name Ruby -exec rm -rf {} +
+          sudo rm -rf /usr/local/lib/android /opt/ghc /usr/local/graalvm \
+            /usr/local/.ghcup /usr/share/swift /usr/share/dotnet
+      - name: Check runner headroom and install Rust
+        run: |
+          sh scripts/linux-resources.sh
+          rustup toolchain install 1.100.1 --profile minimal --component rustfmt,clippy --target wasm32-wasip2
+      - name: Check host and guest
+        run: |
+          cargo +1.100.1 fmt --all -- --check
+          cargo +1.100.1 fmt --manifest-path guest/Cargo.toml --all -- --check
+          sh scripts/linux-resources.sh
+          cargo +1.100.1 clippy --locked --all-targets -- -D warnings
+          sh scripts/linux-resources.sh
+          cargo +1.100.1 test --locked
+          sh scripts/linux-resources.sh
+          cargo +1.100.1 build --locked --release
+          sh scripts/linux-resources.sh
+          cargo +1.100.1 build --locked --release --manifest-path guest/Cargo.toml --features probes --target wasm32-wasip2
+      - name: Exercise the real worker lifecycle
+        run: |
+          sh scripts/linux-resources.sh
+          ruby tests/lifecycle.rb target/release/wasssan guest/target/wasm32-wasip2/release/wasssan_guest.wasm
+      - name: Build and smoke test the container without publishing
+        run: |
+          sh scripts/linux-resources.sh
+          docker build --tag wasssan:ci .
+          sh scripts/linux-resources.sh
+          container=$(docker run --detach --rm --read-only --memory 512m --cap-drop ALL \
+            --security-opt no-new-privileges -p 127.0.0.1::8080 -p 127.0.0.1::8081 wasssan:ci)
+          trap 'docker stop "$container" >/dev/null' EXIT
+          origin="http://$(docker port "$container" 8080/tcp)"
+          management="http://$(docker port "$container" 8081/tcp)"
+          curl --noproxy '*' --max-time 8 --retry 3 --retry-connrefused --fail --silent --show-error "$management/readyz"
+          test "$(curl --noproxy '*' --max-time 8 --fail --silent --show-error "$origin/run")" = wasssan

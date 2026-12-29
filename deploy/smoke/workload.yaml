@@ -1,0 +1,83 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: wasssan
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: wasssan
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: wasssan
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 15
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: host
+          image: wasssan:local
+          imagePullPolicy: Never
+          env:
+            - name: WASSSAN_HOST
+              value: wasssan:8080
+          ports:
+            - name: http
+              containerPort: 8080
+            - name: management
+              containerPort: 8081
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: management
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: management
+          resources:
+            requests:
+              memory: 128Mi
+            limits:
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: wasssan
+spec:
+  selector:
+    app.kubernetes.io/name: wasssan
+  ports:
+    - port: 8080
+      targetPort: http
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: wasssan
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: wasssan
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: wasssan-smoke-client
+      ports:
+        - port: 8080
+          protocol: TCP
+  egress: []

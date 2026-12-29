@@ -9,12 +9,39 @@ axum = { version = "0.8.9", default-features = false, features = [
   "http1",
   "tokio",
 ] }
-tokio = { version = "1.55.0", features = ["rt", "macros", "net"] }
-wasmtime = { version = "52.0.1", default-features = false, features = [
+http-body-util = "0.1"
+hyper = { version = "1", default-features = false, features = [
+  "http1",
+  "server",
+] }
+hyper-util = { version = "0.1.20", default-features = false, features = [
+  "service",
+  "tokio",
+] }
+parking_lot = "0.12"
+tokio = { version = "1.55.0", features = [
+  "rt",
+  "macros",
+  "net",
+  "io-util",
+  "process",
+  "signal",
+  "sync",
+  "time",
+  "io-std",
+] }
+wasmtime = { version = "=52.0.1", default-features = false, features = [
+  "async",
   "component-model",
   "cranelift",
   "runtime",
   "std",
+] }
+wasmtime-wasi = { version = "=52.0.1", default-features = false, features = [
+  "p2",
+] }
+wasmtime-wasi-http = { version = "=52.0.1", default-features = false, features = [
+  "p2",
 ] }
 
 [profile.release]
@@ -28,3 +55,6 @@ dbg_macro = "deny"
 expect_used = "deny"
 pedantic = { level = "warn", priority = -1 }
 unwrap_used = "deny"
+
+[dev-dependencies]
+tokio = { version = "1.55.0", features = ["test-util"] }
