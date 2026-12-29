@@ -6,7 +6,7 @@ use std::{env, io, path::PathBuf, time::Duration};
 
 use axum::{
     Extension, Router,
-    body::{Body, to_bytes},
+    body::to_bytes,
     extract::{Request, State},
     http::{Method, StatusCode, header, uri::Authority},
     response::{IntoResponse, Response},
@@ -233,8 +233,16 @@ async fn invoke(app: App, req: Request, read_by: Instant) -> Response {
         }
         Err(_) => return StatusCode::REQUEST_TIMEOUT.into_response(),
     };
+    if Instant::now() >= read_by {
+        return StatusCode::REQUEST_TIMEOUT.into_response();
+    }
+    if *app.shutdown.borrow() {
+        return unavailable();
+    }
     match app.queue.call(method, body).await {
-        Ok((status, body)) => (status, Body::from(body)).into_response(),
+        Ok((status, body)) => {
+            (status, [(header::X_CONTENT_TYPE_OPTIONS, "nosniff")], body).into_response()
+        }
         Err(StatusCode::SERVICE_UNAVAILABLE) => unavailable(),
         Err(status) => status.into_response(),
     }

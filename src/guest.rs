@@ -87,7 +87,6 @@ pub(crate) async fn run(path: &Path) -> Result<()> {
         Config::new()
             .consume_fuel(true)
             .epoch_interruption(true)
-            .parallel_compilation(false)
             .cranelift_opt_level(wasmtime::OptLevel::None),
     )?;
     let mut bytes = Vec::new();
@@ -211,7 +210,7 @@ async fn execute(pre: &ProxyPre<Context>, method: &str, body: Bytes) -> Result<(
             .await
             .map_err(|_| format_err!("invalid guest response body"))?
             .to_bytes();
-        if (status.as_u16() == 204 || status.as_u16() == 304) && !body.is_empty() {
+        if matches!(status.as_u16(), 204 | 205 | 304) && !body.is_empty() {
             bail!("unexpected body for guest status");
         }
         Ok((status.as_u16(), body))

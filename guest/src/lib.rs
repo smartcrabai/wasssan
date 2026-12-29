@@ -25,6 +25,22 @@ fn probe(body: &[u8]) -> Option<Result<Response, ErrorCode>> {
         let count = CALLS.fetch_add(1, Ordering::Relaxed);
         return Some(Response::builder().body(count.to_string()).build());
     }
+    if body == b"reset-empty" {
+        return Some(
+            Response::builder()
+                .status_code(205)
+                .body(Vec::new())
+                .build(),
+        );
+    }
+    if body == b"reset-nonempty" {
+        return Some(
+            Response::builder()
+                .status_code(205)
+                .body(b"unexpected content".to_vec())
+                .build(),
+        );
+    }
     if body == b"trap" {
         panic!("synthetic guest trap");
     }
